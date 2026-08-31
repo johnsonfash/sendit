@@ -10,7 +10,7 @@ import { buildPairUrl } from '@/lib/signaling/qr';
 type Step = 'making' | 'show-offer' | 'scan-answer' | 'scan-offer' | 'show-answer' | 'linking' | 'done';
 
 /** Answer QRs expire: the far side's ICE gives up if we dawdle. */
-const ANSWER_WINDOW_MS = 30000;
+const ANSWER_WINDOW_MS = 60000;
 
 export function QrPair({
   engine,
@@ -29,6 +29,8 @@ export function QrPair({
   const [step, setStep] = useState<Step>(
     mode === 'invite' ? 'making' : initialPayload ? 'making' : 'scan-offer',
   );
+  // The inviter is already scanning while it shows its code, so an answer can
+  // arrive in the 'show-offer' step too.
   const [payload, setPayload] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -84,13 +86,13 @@ export function QrPair({
   const onScan = useCallback(
     async (text: string) => {
       try {
-        if (step === 'scan-offer') {
+        if (step === 'show-offer' || step === 'scan-answer') {
+          await engine.completeOffline(text);
+          void waitForLink();
+        } else if (step === 'scan-offer') {
           const answer = await engine.answerOffline(text);
           setPayload(answer);
           setStep('show-answer');
-          void waitForLink();
-        } else if (step === 'scan-answer') {
-          await engine.completeOffline(text);
           void waitForLink();
         }
       } catch (e) {
@@ -122,26 +124,41 @@ export function QrPair({
     );
   }
 
-  if (step === 'show-offer' || step === 'show-answer') {
-    const isAnswer = step === 'show-answer';
+  // Inviter: show the code and watch for the reply simultaneously. The far
+  // side's answer is only valid for a few seconds, so making the user notice a
+  // button and tap it was losing the race almost every time.
+  if (step === 'show-offer') {
     return (
       <div className="space-y-4">
         <Header
-          step={isAnswer ? 2 : 1}
-          title={isAnswer ? 'Show this back' : 'Scan this with the other device'}
-          hint={
-            isAnswer
-              ? 'Now point the first device’s camera at this code to finish.'
-              : 'Point the other phone’s camera at this code — it opens linkit automatically.'
-          }
+          step={1}
+          title="Scan this with the other device"
+          hint="Point the other phone’s camera at this code — it opens linkit automatically."
         />
         <QrCanvas text={buildPairUrl(origin(), payload)} />
-        {isAnswer && <Countdown from={ANSWER_WINDOW_MS / 1000} />}
-        {!isAnswer && (
-          <Button variant="primary" full onClick={() => setStep('scan-answer')}>
-            Open camera to scan their reply
-          </Button>
-        )}
+        <div className="rounded-2xl bg-[var(--surface-2)] p-3">
+          <p className="mb-2 text-center text-[13px] text-[var(--muted)]">
+            Then hold their reply code up to this camera — it connects on its own.
+          </p>
+          <Scanner onResult={onScan} compact />
+        </div>
+        <Button variant="quiet" full onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
+    );
+  }
+
+  if (step === 'show-answer') {
+    return (
+      <div className="space-y-4">
+        <Header
+          step={2}
+          title="Show this back"
+          hint="Hold this up to the first device — it is already watching for it."
+        />
+        <QrCanvas text={buildPairUrl(origin(), payload)} />
+        <Countdown from={ANSWER_WINDOW_MS / 1000} />
         <Button variant="quiet" full onClick={onCancel}>
           Cancel
         </Button>
@@ -224,7 +241,13 @@ function QrCanvas({ text }: { text: string }) {
   );
 }
 
-function Scanner({ onResult }: { onResult: (text: string) => void }) {
+function Scanner({
+  onResult,
+  compact = false,
+}: {
+  onResult: (text: string) => void;
+  compact?: boolean;
+}) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [error, setError] = useState<string | null>(null);
   const firedRef = useRef(false);
@@ -289,7 +312,11 @@ function Scanner({ onResult }: { onResult: (text: string) => void }) {
   }
 
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-[320px] overflow-hidden rounded-3xl bg-black">
+    <div
+      className={`relative mx-auto overflow-hidden rounded-2xl bg-black ${
+        compact ? 'aspect-video w-full max-w-[260px]' : 'aspect-square w-full max-w-[320px]'
+      }`}
+    >
       <video ref={videoRef} playsInline muted className="h-full w-full object-cover" />
       <div className="pointer-events-none absolute inset-8 rounded-2xl border-2 border-white/70" />
     </div>

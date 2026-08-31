@@ -604,7 +604,10 @@ export class Engine {
 
   private registerOffline(peer: Peer, name: string) {
     this.peers.set('offline', peer);
-    if (!this.remotes.some((r) => r.peerId === 'offline')) {
+    const duplicate = this.remotes.some(
+      (r) => r.peerId !== 'offline' && r.name === name && r.via === 'network',
+    );
+    if (!duplicate && !this.remotes.some((r) => r.peerId === 'offline')) {
       this.remotes = [
         ...this.remotes,
         {
@@ -625,7 +628,11 @@ export class Engine {
 
   offlineReady(): Promise<void> {
     if (!this.offlinePeer) return Promise.reject(new Error('no offline peer'));
-    return withTimeout(this.offlinePeer.ready, 30000, 'The other device did not connect in time.');
+    return withTimeout(
+      this.offlinePeer.ready,
+      60000,
+      'The other device did not connect in time. Start over and keep both codes on screen.',
+    );
   }
 
   // ── snapshot ──────────────────────────────────────────────────────────────
