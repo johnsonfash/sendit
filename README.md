@@ -2,6 +2,10 @@
 
 **Send files to any device on the same Wi-Fi. No app, no cloud, no mobile data.**
 
+### → [linkitnow.vercel.app](https://linkitnow.vercel.app)
+
+Open it on two devices on the same network. They find each other automatically.
+
 Files go browser-to-browser over WebRTC. The server only introduces the two
 devices — it never sees a byte of your data. Works Android ↔ iPhone ↔ Mac ↔
 Windows ↔ Linux, and keeps working on a hotspot with no internet at all.
