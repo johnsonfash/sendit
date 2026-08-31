@@ -63,16 +63,45 @@ Sits inside the 3–10 MB/s the plan predicted for phone-to-phone-class hardware
 at the upper end — the Mac being the receiver helps, since it writes to disk
 faster than a phone can.
 
+## 2026-08-31 — iPhone to Android, the headline case
+
+Same 118 MB video, same Wi-Fi, same build. Both ends reported a `direct`
+host-to-host pair, so no bytes left the LAN in either run.
+
+| Receiver | Throughput | Ratio |
+|---|---|---|
+| MacBook Air M2 | 5.0 – 6.0 MB/s | 1x |
+| Android 16 (CPH2819) | 0.68 – 0.96 MB/s | **~0.15x** |
+
+Six times slower to a phone than to a laptop, with everything else held
+constant. Two candidate causes, untested:
+
+1. **Wi-Fi band.** Phones frequently associate at 2.4 GHz when a router
+   publishes both bands under one SSID, because 2.4 GHz carries further.
+   2.4 GHz realistically gives 1–3 MB/s and 5 GHz gives 5–15 MB/s, which alone
+   would cover most of the gap. Needs a run with both phones pinned to 5 GHz.
+2. **Two wireless endpoints.** Wi-Fi is half-duplex, so a phone-to-phone
+   transfer makes the AP receive and retransmit every packet. Phone-to-laptop
+   crosses the air once per direction. This caps phone-to-phone near half of
+   phone-to-laptop before weaker antennas and slower radios are counted, and
+   is not something an application can avoid — it is why AirDrop uses its own
+   radio link instead of the router.
+
+The plan predicted 3–10 MB/s for phone-to-phone. The measured figure is below
+that, so either the band explanation holds or there is real headroom in the
+transport. Do not tune constants until a 5 GHz run separates the two.
+
 ## Still to measure (needs real hardware — PLAN §17)
 
 Nothing below has been run. Every speed figure in `PLAN.md` §15 remains a
 prediction until these are done.
 
 - [x] ~~iPhone ↔ Mac, same Wi-Fi~~ — 6.0 MB/s, direct (2026-08-31)
-- [ ] Android Chrome ↔ iPhone Safari, 5 GHz — the headline case
+- [x] ~~iPhone ↔ Android~~ — 0.68–0.96 MB/s, direct, band unknown (2026-08-31)
+- [ ] **iPhone ↔ Android with both pinned to 5 GHz** — separates band from transport
 - [ ] Android Chrome ↔ Mac Chrome (FSA tier on the receiver)
 - [ ] Mac ↔ Mac, 5 GHz — expect the highest number
-- [ ] 2.4 GHz vs 5 GHz on the same pair
+- [ ] 2.4 GHz vs 5 GHz on the same pair — now the highest-value run
 - [ ] iPhone personal hotspot, airplane mode, offline QR pairing
 - [ ] Sender backgrounded 20 s mid-transfer (wake lock + resume)
 - [ ] Wi-Fi pulled for 5 s mid-transfer (ICE restart + `resume`)
