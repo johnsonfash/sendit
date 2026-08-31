@@ -35,11 +35,40 @@ because it issues an HTTP POST per file. This is the equivalent measurement:
 256 files cost 13% more than a single file of the same total size. The residual
 is per-file `close()`/commit on the sink, not per-file connection setup.
 
+## 2026-08-31 — first real hardware measurement
+
+iPhone (iOS 26, Chrome) → MacBook Air M2 (macOS 26, Chrome), both on the same
+Wi-Fi. Receiver on the OPFS tier.
+
+| Metric | Result |
+|---|---|
+| Payload | 118 MB video (`.mp4`, already compressed) |
+| Candidate pair | `host ↔ host` — **direct** |
+| Throughput | **6.0 MB/s** |
+| Data used for file bytes | **none** — never left the LAN |
+
+### The same pair, an hour earlier
+
+| Setup | Chip | Throughput |
+|---|---|---|
+| iPhone on 5G, Mac on Wi-Fi | `via router` | 0.52 → 0.99 MB/s |
+| Both on the same Wi-Fi | `direct` | **6.0 MB/s** |
+
+A 6x difference from one variable. The slow figure was the carrier uplink, not
+the transport, and it was billed as mobile data. This is why the link type is
+now stated in the UI rather than inferred: without it the obvious conclusion is
+"the app is slow", and the actual fault is invisible.
+
+Sits inside the 3–10 MB/s the plan predicted for phone-to-phone-class hardware,
+at the upper end — the Mac being the receiver helps, since it writes to disk
+faster than a phone can.
+
 ## Still to measure (needs real hardware — PLAN §17)
 
 Nothing below has been run. Every speed figure in `PLAN.md` §15 remains a
 prediction until these are done.
 
+- [x] ~~iPhone ↔ Mac, same Wi-Fi~~ — 6.0 MB/s, direct (2026-08-31)
 - [ ] Android Chrome ↔ iPhone Safari, 5 GHz — the headline case
 - [ ] Android Chrome ↔ Mac Chrome (FSA tier on the receiver)
 - [ ] Mac ↔ Mac, 5 GHz — expect the highest number
