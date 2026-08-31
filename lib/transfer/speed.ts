@@ -7,6 +7,8 @@ export class SpeedMeter {
   private lastAt = 0;
   private ema = 0;
   private started = 0;
+  /** Best sustained rate seen — the honest ceiling for this pair of devices. */
+  peak = 0;
 
   /** Smoothing: ~2 s window at 4 Hz sampling. */
   constructor(private alpha = 0.25) {}
@@ -16,6 +18,7 @@ export class SpeedMeter {
     this.lastAt = at;
     this.started = at;
     this.ema = 0;
+    this.peak = 0;
   }
 
   /** Feed the cumulative byte count. Returns bytes/second. */
@@ -33,6 +36,8 @@ export class SpeedMeter {
     this.lastBytes = totalBytes;
     const inst = db / dt;
     this.ema = this.ema === 0 ? inst : this.ema + this.alpha * (inst - this.ema);
+    // Ignore the first second: the ramp-up skews a peak taken too early.
+    if (at - this.started > 1000 && this.ema > this.peak) this.peak = this.ema;
     return this.ema;
   }
 

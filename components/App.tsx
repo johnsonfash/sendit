@@ -298,9 +298,12 @@ export default function App() {
           suggestion={profile?.label ?? ''}
           onSave={(name) => {
             saveName(name);
-            setSelf({ ...self, name: name || (profile?.label ?? self.name) });
+            const next = { ...self, name: name || profile?.label || self.name };
+            setSelf(next);
             setOverlay('none');
-            setToast('Renamed. Others will see it next time they refresh.');
+            // Pushed over presence, so other devices update within a second.
+            void engine.updateIdentity(next);
+            setToast('Renamed.');
           }}
         />
       </Sheet>

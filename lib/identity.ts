@@ -50,7 +50,7 @@ function idb(): Promise<IDBDatabase | null> {
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => resolve(null);
       // Private-mode Safari can hang here rather than erroring.
-      setTimeout(() => resolve(null), 2000);
+      setTimeout(() => resolve(null), 700);
     } catch {
       resolve(null);
     }

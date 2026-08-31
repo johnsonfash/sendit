@@ -29,7 +29,7 @@ export type SignalMsg = z.infer<typeof SignalMsg>;
 export type ConnState = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'failed';
 
 export interface SignalingTransport {
-  readonly self: PeerInfo;
+  self: PeerInfo;
   /** Room the transport joined, for display/debug. */
   readonly roomId: string | null;
   start(): Promise<void>;

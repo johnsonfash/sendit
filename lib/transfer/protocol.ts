@@ -3,10 +3,10 @@ import { z } from 'zod';
 // ─── Fixed tuning constants (PLAN §10.1). Change only with a benchmark row. ───
 export const CHUNK_MIN = 16 * 1024;
 export const CHUNK_MAX = 256 * 1024;
-export const HIGH_WATER = 4 * 1024 * 1024;
-export const LOW_WATER = 1 * 1024 * 1024;
-export const READ_AHEAD = 4;
-export const RECV_WINDOW = 32 * 1024 * 1024;
+export const HIGH_WATER = 8 * 1024 * 1024;
+export const LOW_WATER = 2 * 1024 * 1024;
+export const READ_AHEAD = 8;
+export const RECV_WINDOW = 64 * 1024 * 1024;
 export const PROGRESS_MS = 250;
 export const FRAME_HDR = 12;
 export const MAX_NAME = 255;

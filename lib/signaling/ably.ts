@@ -24,7 +24,7 @@ interface TokenResponse {
 }
 
 export class AblySignaling implements SignalingTransport {
-  readonly self: PeerInfo;
+  self: PeerInfo;
   roomId: string | null = null;
   ipFamily: 'v4' | 'v6' | null = null;
 
@@ -33,6 +33,7 @@ export class AblySignaling implements SignalingTransport {
   private codeChannel: AblyTypes.RealtimeChannel | null = null;
   private inbox: AblyTypes.RealtimeChannel | null = null;
   private code: string | null = null;
+  private members = new Map<string, RemotePeer>();
 
   private peersEmitter = new Emitter<RemotePeer[]>();
   private signalEmitter = new Emitter<{ from: string; msg: SignalMsg }>();
@@ -122,14 +123,61 @@ export class AblySignaling implements SignalingTransport {
     });
 
     this.roomChannel = this.client.channels.get(`room:${this.roomId}`);
-    await this.joinPresence(this.roomChannel);
+    await this.joinPresence(this.roomChannel, 'network');
   }
 
-  private async joinPresence(channel: AblyTypes.RealtimeChannel) {
-    const refresh = () => void this.refreshPeers();
-    await channel.presence.subscribe(['enter', 'leave', 'update', 'present'], refresh);
+  private async joinPresence(channel: AblyTypes.RealtimeChannel, via: 'network' | 'code') {
+    // Apply the event stream directly. Re-fetching the whole member list on
+    // every join and leave added a network round trip to something the
+    // websocket had already told us, which is why devices took seconds to
+    // appear and lingered after they left.
+    await channel.presence.subscribe(['enter', 'present', 'update'], (m) => {
+      const peer = this.toPeer(m, via);
+      if (peer) {
+        this.members.set(peer.peerId, peer);
+        this.emitPeers();
+      }
+    });
+    await channel.presence.subscribe('leave', (m) => {
+      const id = (m.data as Partial<PeerInfo> | undefined)?.peerId || m.clientId;
+      if (id && this.members.delete(id)) this.emitPeers();
+    });
     await channel.presence.enter(this.presenceData());
-    await this.refreshPeers();
+    void this.refreshPeers();
+  }
+
+  private toPeer(m: AblyTypes.PresenceMessage, via: 'network' | 'code'): RemotePeer | null {
+    const d = m.data as Partial<PeerInfo> | undefined;
+    const id = d?.peerId || m.clientId;
+    if (!id || id === this.self.peerId) return null;
+    return {
+      peerId: id,
+      name: d?.name || 'Device',
+      emoji: d?.emoji || '💻',
+      device: d?.device || 'desktop',
+      os: d?.os || '',
+      browser: d?.browser || '',
+      model: d?.model || '',
+      modelConfidence: d?.modelConfidence || 'guess',
+      via,
+    };
+  }
+
+  private emitPeers() {
+    this.peersEmitter.emit([...this.members.values()]);
+  }
+
+  /** Broadcast a changed display name to every room we are present in. */
+  async updateIdentity(self: PeerInfo) {
+    this.self = self;
+    const data = this.presenceData();
+    for (const ch of [this.roomChannel, this.codeChannel]) {
+      try {
+        await ch?.presence.update(data);
+      } catch {
+        /* presence re-enters on reconnect anyway */
+      }
+    }
   }
 
   private presenceData() {
@@ -137,6 +185,7 @@ export class AblySignaling implements SignalingTransport {
     return { peerId, name, emoji, device, os, browser, model, modelConfidence };
   }
 
+  /** One-off reconciliation, for initial sync and after leaving a code room. */
   private async refreshPeers() {
     const seen = new Map<string, RemotePeer>();
     const collect = async (ch: AblyTypes.RealtimeChannel | null, via: 'network' | 'code') => {
@@ -168,7 +217,8 @@ export class AblySignaling implements SignalingTransport {
     };
     await collect(this.roomChannel, 'network');
     await collect(this.codeChannel, 'code');
-    this.peersEmitter.emit([...seen.values()]);
+    this.members = seen;
+    this.emitPeers();
   }
 
   async joinCode(code: string): Promise<void> {
@@ -176,7 +226,7 @@ export class AblySignaling implements SignalingTransport {
     await this.leaveCode();
     this.code = code;
     this.codeChannel = this.client.channels.get(`room:c${code}`);
-    await this.joinPresence(this.codeChannel);
+    await this.joinPresence(this.codeChannel, 'code');
   }
 
   async leaveCode(): Promise<void> {

@@ -3,7 +3,7 @@
 import { detectTier, type SinkTier } from '../env';
 import type { PeerInfo } from '../identity';
 import { OFFLINE_CFG, ONLINE_CFG, Peer } from '../rtc/peer';
-import { pairLabel } from '../rtc/stats';
+import { isDirect, pairLabel } from '../rtc/stats';
 import { AblySignaling, SignalingUnavailable } from '../signaling/ably';
 import { Emitter, type ConnState, type RemotePeer } from '../signaling/types';
 import { decodeSignalFromText, encodeSignalToText } from '../signaling/qr';
@@ -37,6 +37,8 @@ export interface ActiveTransfer {
   doneFiles: number[];
   status: TransferStatus;
   bytesPerSecond: number;
+  /** Best sustained rate this pair of devices reached. */
+  peakBytesPerSecond: number;
   etaSeconds: number;
   error?: string;
   sas: string[];
@@ -113,9 +115,19 @@ export class Engine {
   // ── lifecycle ─────────────────────────────────────────────────────────────
   async start(self: PeerInfo) {
     this.self = self;
-    this.tier = await detectTier();
-    this.staged = this.tier === 'opfs' ? listStagedTransfers() : [];
-    this.online = await this.probeOnline();
+
+    // Storage detection spawns a worker and can take seconds. It is only needed
+    // to receive, so it must not delay showing who is on the network — that
+    // wait was the whole reason the list appeared "after a while".
+    const tierReady = detectTier().then((tier) => {
+      this.tier = tier;
+      this.staged = tier === 'opfs' ? listStagedTransfers() : [];
+      this.emit();
+    });
+
+    // navigator.onLine is instant. A failed transport start is a better and
+    // faster signal than a separate HTTP probe, so the probe is gone.
+    this.online = typeof navigator === 'undefined' || navigator.onLine !== false;
 
     if (this.online) {
       this.transport = new AblySignaling(self);
@@ -135,6 +147,7 @@ export class Engine {
         this.signaling = 'connected';
       } catch (err) {
         this.transport = null;
+        this.online = false;
         this.signaling = 'unavailable';
         this.signalingReason =
           err instanceof SignalingUnavailable ? err.message : 'Could not reach the pairing service.';
@@ -146,6 +159,7 @@ export class Engine {
 
     this.startTicker();
     this.emit();
+    await tierReady;
   }
 
   private async probeOnline(): Promise<boolean> {
@@ -228,6 +242,7 @@ export class Engine {
       doneFiles: [],
       status: 'offering',
       bytesPerSecond: 0,
+      peakBytesPerSecond: 0,
       etaSeconds: Infinity,
       sas: peer.sas,
       link: pairLabel(peer.stats),
@@ -262,9 +277,31 @@ export class Engine {
     });
   }
 
+  /**
+   * The product rule: bytes only ever travel over the local network.
+   *
+   * STUN can still help ICE find a working pair, and it never carries data, but
+   * if the pair it settles on is server-reflexive or relayed then the transfer
+   * itself would leave the LAN. That is refused rather than allowed to run up
+   * someone's mobile data.
+   */
+  private localPathViolation(peer: Peer): boolean {
+    return !!peer.stats && !isDirect(peer.stats);
+  }
+
+  private readonly NOT_LOCAL =
+    'That connection is not on the local network, so linkit stopped it. ' +
+    'Put both devices on the same Wi-Fi — files are never sent over the internet.';
+
   private async beginSending(peer: Peer, transferId: string, resume?: { index: number; offset: number }) {
     const pending = this.sending.get(transferId);
     if (!pending || !this.active) return;
+
+    if (this.localPathViolation(peer)) {
+      peer.sendCtrl({ t: 'cancel', transferId, by: 'sender', reason: 'not-local' });
+      this.failActive(this.NOT_LOCAL);
+      return;
+    }
 
     const sender = new Sender({
       data: peer.data,
@@ -323,6 +360,15 @@ export class Engine {
       return;
     }
 
+    if (this.localPathViolation(peer)) {
+      peer.sendCtrl({ t: 'decline', transferId: offer.transferId, reason: 'unsupported' });
+      this.incoming = null;
+      this.notice = this.NOT_LOCAL;
+      this.emit();
+      sink.dispose();
+      return;
+    }
+
     const chunk = peer.chunk;
     try {
       await sink.prepare(offer.transferId, offer.manifest);
@@ -377,6 +423,7 @@ export class Engine {
       doneFiles: [],
       status: 'transferring',
       bytesPerSecond: 0,
+      peakBytesPerSecond: 0,
       etaSeconds: Infinity,
       sas: peer.sas,
       link: pairLabel(peer.stats),
@@ -544,6 +591,13 @@ export class Engine {
     this.emit();
   }
 
+  /** Rename this device and tell everyone on the network right away. */
+  async updateIdentity(self: PeerInfo) {
+    this.self = self;
+    await this.transport?.updateIdentity(self);
+    this.emit();
+  }
+
   // ── pairing code ──────────────────────────────────────────────────────────
   async joinCode(code: string) {
     await this.transport?.joinCode(code);
@@ -651,11 +705,23 @@ export class Engine {
         a.perFile = [...rx.receiver.perFile];
       }
       a.bytesPerSecond = this.meter.sample(a.written);
+      a.peakBytesPerSecond = this.meter.peak;
       a.etaSeconds = this.meter.eta(Math.max(0, a.totalBytes - a.written));
       const peer = this.peers.get(a.peerId);
       if (peer) {
         a.link = pairLabel(peer.stats);
         if (!a.sas.length) a.sas = peer.sas;
+        if (this.localPathViolation(peer)) {
+          peer.sendCtrl({
+            t: 'cancel',
+            transferId: a.id,
+            by: a.direction === 'send' ? 'sender' : 'receiver',
+            reason: 'not-local',
+          });
+          this.cancelLocal(a.id);
+          this.failActive(this.NOT_LOCAL);
+          return;
+        }
       }
       this.emit();
     }, 250);

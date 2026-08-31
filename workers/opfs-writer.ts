@@ -11,7 +11,7 @@
 type In =
   | { op: 'probe' }
   | { op: 'prepare'; transferId: string; count: number; resumeIndex?: number }
-  | { op: 'write'; index: number; offset: number; bytes: ArrayBuffer }
+  | { op: 'write'; index: number; offset: number; buf: ArrayBuffer; start: number; len: number }
   | { op: 'close'; index: number }
   | { op: 'abort'; transferId: string };
 
@@ -118,7 +118,7 @@ self.onmessage = async (ev: MessageEvent<In>) => {
 
       case 'write': {
         const h = await handleFor(msg.index);
-        const bytes = new Uint8Array(msg.bytes);
+        const bytes = new Uint8Array(msg.buf, msg.start, msg.len);
         // `at` makes this idempotent, so a resumed transfer can rewrite the
         // tail of a partially-written file without corrupting what came before.
         h.write(bytes, { at: msg.offset });

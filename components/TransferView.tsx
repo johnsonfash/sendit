@@ -120,6 +120,7 @@ function StatusLine({ transfer: t, running }: { transfer: ActiveTransfer; runnin
       <p className="mb-3 text-center text-[14px] text-[var(--muted)]">
         {t.manifest.length} {t.manifest.length === 1 ? 'file' : 'files'} ·{' '}
         {formatBytes(t.totalBytes)}
+        {t.peakBytesPerSecond > 0 ? ` · peak ${formatSpeed(t.peakBytesPerSecond)}` : ''}
         {t.direction === 'receive' && t.sinkTier === 'fsa' ? ' · saved to your folder' : ''}
       </p>
     );
@@ -132,14 +133,21 @@ function StatusLine({ transfer: t, running }: { transfer: ActiveTransfer; runnin
     );
   }
   return (
-    <p className="mb-3 flex items-center gap-4 text-[15px]">
-      <span className="tnum font-medium">{formatSpeed(t.bytesPerSecond)}</span>
-      <span className="text-[var(--muted)]">
-        {running ? `${formatDuration(t.etaSeconds)} left` : ''}
-      </span>
-      <span className="tnum text-[var(--muted)]">
-        {formatBytes(t.written)} / {formatBytes(t.totalBytes)}
-      </span>
-    </p>
+    <div className="mb-3 text-center">
+      <p className="flex items-center justify-center gap-4 text-[15px]">
+        <span className="tnum font-medium">{formatSpeed(t.bytesPerSecond)}</span>
+        <span className="text-[var(--muted)]">
+          {running ? `${formatDuration(t.etaSeconds)} left` : ''}
+        </span>
+        <span className="tnum text-[var(--muted)]">
+          {formatBytes(t.written)} / {formatBytes(t.totalBytes)}
+        </span>
+      </p>
+      {t.peakBytesPerSecond > 0 && (
+        <p className="tnum mt-1 text-[12px] text-[var(--muted)]">
+          peak {formatSpeed(t.peakBytesPerSecond)}
+        </p>
+      )}
+    </div>
   );
 }

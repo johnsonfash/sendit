@@ -150,11 +150,15 @@ export class OpfsSink implements Sink {
   }
 
   write(index: number, offset: number, bytes: Uint8Array) {
-    // Copy into a fresh buffer so it can be transferred without detaching the
-    // caller's view of the incoming frame.
-    const copy = bytes.slice();
     this.outstanding++;
-    this.worker.postMessage({ op: 'write', index, offset, bytes: copy.buffer }, [copy.buffer]);
+    // Transfer the frame's own buffer rather than copying it. Nothing reads the
+    // frame after this, and skipping a memcpy per chunk matters on a phone,
+    // where the receiver is usually the slowest part of the path.
+    const buf = bytes.buffer as ArrayBuffer;
+    this.worker.postMessage(
+      { op: 'write', index, offset, buf, start: bytes.byteOffset, len: bytes.byteLength },
+      [buf],
+    );
   }
 
   onWritten(cb: (e: WrittenEvent) => void) {
