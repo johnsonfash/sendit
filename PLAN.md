@@ -1,5 +1,7 @@
 # linkit — Execution Plan
 
+> Kept under the original name. The app shipped as **sendit** (senditfast.vercel.app); this is the spec as written, and renaming it would also rewrite the storage keys it documents, which the code deliberately kept unchanged.
+
 > **Send anything to any device on the same Wi-Fi. No cloud. No app. No data.**
 > Browser-to-browser file transfer over WebRTC, Next.js on Vercel, with an offline QR-pairing mode for hotspots with no internet.
 
