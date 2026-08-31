@@ -196,7 +196,10 @@ export class Engine {
     });
     peer.onState.on((s) => {
       if (s === 'failed' && this.active && this.active.peerId === peer.remoteId) {
-        this.failActive('The connection dropped. This Wi-Fi may block device-to-device traffic.');
+        this.failActive(
+          'Could not reach that device on this network. Both devices must be on the ' +
+            'same Wi-Fi — linkit never sends files over the internet.',
+        );
       }
       this.emit();
     });
@@ -233,7 +236,13 @@ export class Engine {
     this.emit();
 
     try {
-      await withTimeout(peer.ready, 25000, 'Could not connect to that device.');
+      await withTimeout(
+        peer.ready,
+        25000,
+        'Could not reach that device on this network. Both devices must be on the ' +
+          'same Wi-Fi (turn mobile data off if the phone is using it) — linkit never ' +
+          'sends files over the internet.',
+      );
     } catch (err) {
       this.failActive(err instanceof Error ? err.message : 'Could not connect.');
       return;

@@ -7,14 +7,21 @@ import type { PeerInfo } from '../identity';
 import type { SinkTier } from '../env';
 import { readPairStats, type PairStats } from './stats';
 
-export const ONLINE_CFG: RTCConfiguration = {
-  iceServers: [
-    { urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
-  ],
-  bundlePolicy: 'max-bundle',
-};
+/**
+ * Local network only — deliberately.
+ *
+ * With no STUN server the browser never discovers its own public address, so
+ * the only candidates it can offer are local interface addresses (and mDNS
+ * `.local` names, which resolve nowhere but the LAN). Two devices on the same
+ * Wi-Fi connect directly; two devices on different networks simply fail to
+ * connect rather than quietly routing a transfer over the internet and billing
+ * it to someone's mobile data.
+ *
+ * This is the whole point of the app: file bytes never leave the local network.
+ * Adding a STUN or TURN server here would silently undo that guarantee.
+ */
+export const ONLINE_CFG: RTCConfiguration = { iceServers: [], bundlePolicy: 'max-bundle' };
 
-/** No STUN offline — gathering would stall waiting for a server that can't answer. */
 export const OFFLINE_CFG: RTCConfiguration = { iceServers: [], bundlePolicy: 'max-bundle' };
 
 export interface Hello {

@@ -10,8 +10,16 @@ export interface PairStats {
 }
 
 /** "direct" when both ends are host candidates — i.e. genuinely peer-to-peer on the LAN. */
+const LOCAL_TYPES = new Set(['host', 'prflx']);
+
+/**
+ * Both ends on a local interface. `prflx` counts: peer-reflexive candidates are
+ * discovered from each other's traffic, not from a server, so they are still
+ * the LAN. Only `srflx` (needs STUN) and `relay` (needs TURN) mean the internet,
+ * and with no ICE servers configured neither can occur.
+ */
 export function isDirect(s: PairStats | null): boolean {
-  return !!s && s.localType === 'host' && s.remoteType === 'host';
+  return !!s && LOCAL_TYPES.has(s.localType) && LOCAL_TYPES.has(s.remoteType);
 }
 
 export function pairLabel(s: PairStats | null): string {
