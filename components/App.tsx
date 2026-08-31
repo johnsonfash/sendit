@@ -6,10 +6,12 @@ import { Engine, type EngineSnapshot } from '@/lib/transfer/engine';
 import { initIdentity, saveName, type PeerInfo } from '@/lib/identity';
 import type { DeviceProfile } from '@/lib/device';
 import { describeConfidence } from '@/lib/device';
-import { formatBytes } from '@/lib/transfer/protocol';
+import { formatBytes, sanitizeName } from '@/lib/transfer/protocol';
+import { stagedFile } from '@/lib/sink/opfs';
+import { saveOrShare } from '@/lib/zip/zipFromOpfs';
 import { makeCode } from '@/lib/signaling/ably';
 import { wakeLock } from '@/lib/wakeLock';
-import { Button, Chip, Sheet, Spinner, Toast, fileGlyph } from './ui';
+import { Button, Chip, FileName, Sheet, Spinner, Toast, fileGlyph } from './ui';
 import { QrPair } from './QrPair';
 import { TransferView } from './TransferView';
 import { ReceivedView } from './ReceivedView';
@@ -62,6 +64,21 @@ export default function App() {
     else void wakeLock.release();
   }, [active?.status]);
 
+  // A single received file saves itself, the way any other download would.
+  // Batches stay in the Received list so the user gets one prompt, not twenty.
+  const autoSaved = useRef<string | null>(null);
+  useEffect(() => {
+    const a = active;
+    if (!a || a.direction !== 'receive' || a.status !== 'complete') return;
+    if (a.sinkTier !== 'opfs' || a.manifest.length !== 1) return;
+    if (autoSaved.current === a.id) return;
+    autoSaved.current = a.id;
+    const entry = a.manifest[0]!;
+    void stagedFile(a.id, entry.index, sanitizeName(entry.name), entry.type).then((file) => {
+      if (file) void saveOrShare(file);
+    });
+  }, [active]);
+
   const onFiles = useCallback((list: FileList | null) => {
     const files = Array.from(list ?? []);
     if (files.length) {
@@ -93,7 +110,8 @@ export default function App() {
   const offline = !snap.online || snap.signaling === 'unavailable';
 
   return (
-    <main className="safe-t mx-auto flex min-h-dvh w-full max-w-[560px] flex-col px-5 pb-2">
+    <main className="safe-t mx-auto flex min-h-dvh w-full flex-col items-center px-4 pb-2 md:justify-center md:py-10">
+      <div className="flex w-full max-w-[560px] flex-1 flex-col md:min-h-[660px] md:flex-none md:rounded-[28px] md:border md:border-[var(--hairline)] md:bg-[var(--surface)] md:px-6 md:pb-6 md:shadow-2xl">
       {/* Header */}
       <header className="flex items-center justify-between py-4">
         <button
@@ -144,7 +162,7 @@ export default function App() {
 
       {/* Bottom bar */}
       {!active && (
-        <div className="safe-b sticky bottom-0 flex gap-3 bg-gradient-to-t from-[var(--bg)] via-[var(--bg)] to-transparent pb-3 pt-4">
+        <div className="safe-b sticky bottom-0 flex gap-3 bg-gradient-to-t from-[var(--bg)] via-[var(--bg)] to-transparent pb-3 pt-4 md:static md:bg-none md:pb-0">
           <Button full onClick={() => setOverlay('pair')} disabled={offline}>
             Pair with code
           </Button>
@@ -257,6 +275,8 @@ export default function App() {
       <Sheet open={overlay === 'debug'} onClose={() => setOverlay('none')} label="Diagnostics">
         <DebugPanel snap={snap} self={self} profile={profile} engine={engine} />
       </Sheet>
+
+      </div>
 
       <Toast
         message={toast ?? snap.notice}
@@ -495,7 +515,7 @@ function ReviewSheet({
         {files.slice(0, 200).map((f, i) => (
           <li key={`${f.name}-${i}`} className="flex items-center gap-3 py-1.5">
             <span>{fileGlyph(f.type, f.name)}</span>
-            <span className="min-w-0 flex-1 truncate text-[14px]">{f.name}</span>
+            <FileName name={f.name} className="flex-1 text-[14px]" />
             <span className="tnum text-[13px] text-[var(--muted)]">{formatBytes(f.size)}</span>
             <button onClick={() => onRemove(i)} aria-label={`Remove ${f.name}`} className="p-1">
               <X size={15} className="text-[var(--muted)]" />

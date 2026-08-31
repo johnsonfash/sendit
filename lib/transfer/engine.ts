@@ -305,7 +305,10 @@ export class Engine {
         return;
       }
     } catch {
-      // User dismissed the folder picker.
+      // Receiver bailed (dismissed the folder picker, or storage refused).
+      // Tell the sender, otherwise it waits on "Waiting for them to accept…"
+      // forever with no way back.
+      peer.sendCtrl({ t: 'decline', transferId: offer.transferId, reason: 'user' });
       this.incoming = null;
       this.emit();
       return;

@@ -59,9 +59,37 @@ export function hasOPFS(): Promise<boolean> {
   return opfsProbe;
 }
 
+const KEY_SINK = 'linkit.saveToFolder';
+
+/** Opt-in: write straight into a folder the user picks (desktop Chromium). */
+export function prefersFolderSink(): boolean {
+  try {
+    return isBrowser && localStorage.getItem(KEY_SINK) === '1' && hasFSA();
+  } catch {
+    return false;
+  }
+}
+
+export function setPrefersFolderSink(on: boolean) {
+  try {
+    localStorage.setItem(KEY_SINK, on ? '1' : '0');
+  } catch {
+    /* private mode */
+  }
+}
+
+/**
+ * OPFS is the default on every platform, even where the File System Access API
+ * exists. Staging to origin-private storage and then handing the browser a
+ * normal download is what people expect: the file lands in Downloads, with no
+ * folder picker and no "this folder contains system files" refusal. The folder
+ * sink avoids a second copy for very large transfers, so it stays available as
+ * an explicit preference.
+ */
 export async function detectTier(): Promise<SinkTier> {
-  if (hasFSA()) return 'fsa';
+  if (prefersFolderSink()) return 'fsa';
   if (await hasOPFS()) return 'opfs';
+  if (hasFSA()) return 'fsa';
   return 'none';
 }
 

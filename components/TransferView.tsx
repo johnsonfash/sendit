@@ -5,7 +5,7 @@ import type { ActiveTransfer } from '@/lib/transfer/engine';
 import { formatBytes, formatDuration } from '@/lib/transfer/protocol';
 import { formatSpeed } from '@/lib/transfer/speed';
 import { wakeLock } from '@/lib/wakeLock';
-import { Button, Chip, ProgressRing, fileGlyph } from './ui';
+import { Button, Chip, FileName, ProgressRing, fileGlyph } from './ui';
 
 export function TransferView({
   transfer: t,
@@ -59,11 +59,10 @@ export function TransferView({
               <span className="w-5 text-center text-[13px]">
                 {isDone ? '✓' : fileGlyph(f.type, f.name)}
               </span>
-              <span
-                className={`min-w-0 flex-1 truncate text-[14px] ${isDone ? 'text-[var(--muted)]' : ''}`}
-              >
-                {f.name}
-              </span>
+              <FileName
+                name={f.name}
+                className={`flex-1 text-[14px] ${isDone ? 'text-[var(--muted)]' : ''}`}
+              />
               {!isDone && running && (
                 <span className="tnum text-[12px] text-[var(--muted)]">
                   {Math.floor(filePct * 100)}%

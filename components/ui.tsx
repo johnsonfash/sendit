@@ -198,6 +198,24 @@ export function fileGlyph(type: string, name: string): string {
   return '📦';
 }
 
+/**
+ * Truncates in the middle rather than the end, so ".MOV" survives. iOS returns
+ * opaque asset names for anything picked from Photos, which makes the tail the
+ * only part worth showing.
+ */
+export function FileName({ name, className = '' }: { name: string; className?: string }) {
+  const dot = name.lastIndexOf('.');
+  const hasExt = dot > 0 && name.length - dot <= 7;
+  const stem = hasExt ? name.slice(0, dot) : name;
+  const ext = hasExt ? name.slice(dot) : '';
+  return (
+    <span className={`flex min-w-0 items-baseline ${className}`} title={name}>
+      <span className="truncate">{stem}</span>
+      {ext && <span className="shrink-0">{ext}</span>}
+    </span>
+  );
+}
+
 export function Spinner() {
   return (
     <span

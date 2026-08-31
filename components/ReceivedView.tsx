@@ -6,7 +6,7 @@ import { deleteStaged, stagedFile, type StagedTransfer } from '@/lib/sink/opfs';
 import { saveOrShare, zipStaged } from '@/lib/zip/zipFromOpfs';
 import { formatBytes, sanitizeName } from '@/lib/transfer/protocol';
 import { hasShareFiles } from '@/lib/env';
-import { Button, Spinner, fileGlyph } from './ui';
+import { Button, FileName, Spinner, fileGlyph } from './ui';
 
 export function ReceivedView({
   staged,
@@ -90,7 +90,7 @@ function Batch({
         {batch.files.map((f) => (
           <li key={f.index} className="flex items-center gap-3 py-1">
             <span>{fileGlyph(f.type, f.name)}</span>
-            <span className="min-w-0 flex-1 truncate text-[14px]">{f.name}</span>
+            <FileName name={f.name} className="flex-1 text-[14px]" />
             <span className="tnum text-[12px] text-[var(--muted)]">{formatBytes(f.size)}</span>
             <button
               aria-label={`${canShare ? 'Share' : 'Save'} ${f.name}`}
