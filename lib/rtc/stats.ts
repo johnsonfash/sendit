@@ -18,7 +18,17 @@ export function pairLabel(s: PairStats | null): string {
   if (!s) return 'connecting';
   if (isDirect(s)) return 'direct';
   if (s.localType === 'relay' || s.remoteType === 'relay') return 'relayed';
-  return 'via router';
+  return 'over the internet';
+}
+
+/**
+ * True when the two devices never found each other on the LAN, so the bytes are
+ * going out to the internet and back. On a phone that means mobile data, and a
+ * speed set by the uplink rather than by Wi-Fi — worth saying out loud rather
+ * than hiding behind a small chip.
+ */
+export function usesInternet(s: PairStats | null): boolean {
+  return !!s && !isDirect(s);
 }
 
 export async function readPairStats(pc: RTCPeerConnection): Promise<PairStats | null> {

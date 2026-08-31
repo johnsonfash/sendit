@@ -41,8 +41,20 @@ export function TransferView({
 
       <StatusLine transfer={t} running={running} />
 
+      {t.link !== 'direct' && t.link !== 'connecting' && (
+        <div className="mb-4 w-full rounded-2xl border border-[color-mix(in_srgb,var(--warn)_35%,transparent)] bg-[color-mix(in_srgb,var(--warn)_10%,transparent)] p-3 text-center">
+          <p className="text-[14px] font-medium text-[var(--warn)]">
+            Not on the same Wi-Fi — using mobile data
+          </p>
+          <p className="mt-0.5 text-[13px] text-[var(--muted)]">
+            These bytes are going over the internet, so this is slower and counts
+            against your data. Put both devices on the same Wi-Fi for full speed.
+          </p>
+        </div>
+      )}
+
       <div className="mb-4 flex flex-wrap justify-center gap-2">
-        <Chip tone={t.link === 'direct' ? 'good' : 'muted'}>{t.link}</Chip>
+        <Chip tone={t.link === 'direct' ? 'good' : 'warn'}>{t.link}</Chip>
         {t.sas.length > 0 && <Chip>{t.sas.join(' ')}</Chip>}
         {running && !wakeLock.held && wakeLock.supported === false && (
           <Chip tone="warn">Keep this screen on</Chip>

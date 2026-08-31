@@ -15,15 +15,20 @@ const ANSWER_WINDOW_MS = 30000;
 export function QrPair({
   engine,
   mode,
+  initialPayload,
   onDone,
   onCancel,
 }: {
   engine: Engine;
   mode: 'invite' | 'join';
+  /** Payload from a `#o=` link, i.e. the phone's own camera already scanned it. */
+  initialPayload?: string | null;
   onDone: () => void;
   onCancel: () => void;
 }) {
-  const [step, setStep] = useState<Step>(mode === 'invite' ? 'making' : 'scan-offer');
+  const [step, setStep] = useState<Step>(
+    mode === 'invite' ? 'making' : initialPayload ? 'making' : 'scan-offer',
+  );
   const [payload, setPayload] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -54,6 +59,27 @@ export function QrPair({
       setError(e instanceof Error ? e.message : 'Could not connect.');
     }
   }, [engine, onDone]);
+
+  // Arriving from a scanned link means the invite is already in hand. Asking
+  // the user to scan the very same code a second time was pure friction.
+  useEffect(() => {
+    if (mode !== 'join' || !initialPayload) return;
+    let alive = true;
+    engine
+      .answerOffline(initialPayload)
+      .then((answer) => {
+        if (!alive) return;
+        setPayload(answer);
+        setStep('show-answer');
+        void waitForLink();
+      })
+      .catch((e: Error) => {
+        if (alive) setError(e.message);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [engine, mode, initialPayload, waitForLink]);
 
   const onScan = useCallback(
     async (text: string) => {
@@ -105,15 +131,15 @@ export function QrPair({
           title={isAnswer ? 'Show this back' : 'Scan this with the other device'}
           hint={
             isAnswer
-              ? 'Point the first device at this code to finish.'
-              : 'Open the camera on the other phone, or use “Receive offline” in linkit.'
+              ? 'Now point the first device’s camera at this code to finish.'
+              : 'Point the other phone’s camera at this code — it opens linkit automatically.'
           }
         />
         <QrCanvas text={buildPairUrl(origin(), payload)} />
         {isAnswer && <Countdown from={ANSWER_WINDOW_MS / 1000} />}
         {!isAnswer && (
           <Button variant="primary" full onClick={() => setStep('scan-answer')}>
-            Next — scan their code
+            Open camera to scan their reply
           </Button>
         )}
         <Button variant="quiet" full onClick={onCancel}>

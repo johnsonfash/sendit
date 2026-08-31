@@ -31,6 +31,11 @@ export default function App() {
   const [picked, setPicked] = useState<File[]>([]);
   const [toast, setToast] = useState<string | null>(null);
   const [logoTaps, setLogoTaps] = useState(0);
+  const [pairPayload] = useState<string | null>(() =>
+    typeof window !== 'undefined' && window.location.hash.startsWith('#o=')
+      ? window.location.hash.slice(3)
+      : null,
+  );
 
   const fileInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
@@ -242,6 +247,7 @@ export default function App() {
           <QrPair
             engine={engine}
             mode={overlay === 'qr-invite' ? 'invite' : 'join'}
+            initialPayload={overlay === 'qr-join' ? pairPayload : null}
             onDone={() => {
               setOverlay('none');
               setTarget('offline');

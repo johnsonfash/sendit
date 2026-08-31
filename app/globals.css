@@ -78,7 +78,9 @@ body {
   padding-top: env(safe-area-inset-top, 0px);
 }
 .safe-b {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  /* Chrome on iOS reports a 0 inset even with its toolbar on screen, so floor
+     this at a real gap instead of trusting the inset alone. */
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 18px);
 }
 
 button:focus-visible,
