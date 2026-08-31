@@ -3,8 +3,8 @@ import type { MetadataRoute } from 'next';
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'linkit — send files to any device',
-    short_name: 'linkit',
+    name: 'sendit — send files to any device',
+    short_name: 'sendit',
     description:
       'Send files between phones and computers on the same Wi-Fi. No app, no cloud, no mobile data.',
     start_url: '/',

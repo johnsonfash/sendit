@@ -16,6 +16,9 @@ export interface PeerInfo {
   modelConfidence: Confidence;
 }
 
+// Storage keys keep the original prefix deliberately. They are internal and
+// never shown; renaming them would hand every existing device a fresh identity
+// and lose the name its owner set.
 const KEY_ID = 'linkit.peerId';
 const KEY_NAME = 'linkit.name';
 const KEY_EMOJI = 'linkit.emoji';

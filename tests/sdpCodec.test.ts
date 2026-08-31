@@ -136,10 +136,10 @@ describe('compact SDP codec', () => {
   it('accepts a bare payload or a full pairing URL', () => {
     const text = encodeSignalToText(CHROME_OFFER, 'offer', 'Phone');
     expect(extractPayload(text)).toBe(text);
-    expect(extractPayload(`https://linkit.app/#o=${text}`)).toBe(text);
-    expect(extractPayload(`https://linkit.app/?o=${text}&x=1`)).toBe(text);
+    expect(extractPayload(`https://sendit.app/#o=${text}`)).toBe(text);
+    expect(extractPayload(`https://sendit.app/?o=${text}&x=1`)).toBe(text);
 
-    const decoded = decodeSignalFromText(`https://linkit.app/#o=${text}`);
+    const decoded = decodeSignalFromText(`https://sendit.app/#o=${text}`);
     expect(decoded.type).toBe('offer');
     expect(decoded.name).toBe('Phone');
     expect(decoded.sdp).toContain('a=ice-ufrag:Xk3Q');

@@ -37,7 +37,7 @@ export class FsaSink implements Sink {
   static async pickDirectory(): Promise<FileSystemDirectoryHandle> {
     const picker = (window as unknown as { showDirectoryPicker: DirectoryPicker })
       .showDirectoryPicker;
-    return picker({ id: 'linkit', mode: 'readwrite', startIn: 'downloads' });
+    return picker({ id: 'sendit', mode: 'readwrite', startIn: 'downloads' });
   }
 
   setDirectory(dir: FileSystemDirectoryHandle) {

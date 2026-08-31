@@ -55,7 +55,7 @@ export class Emitter<T> {
       try {
         cb(v);
       } catch (err) {
-        console.warn('[linkit] listener threw', err);
+        console.warn('[sendit] listener threw', err);
       }
     }
   }

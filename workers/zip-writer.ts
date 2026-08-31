@@ -65,7 +65,7 @@ self.onmessage = async (ev: MessageEvent<In>) => {
     out.flush();
     out.close();
 
-    post({ op: 'done', name: 'linkit.zip', size: at });
+    post({ op: 'done', name: 'sendit.zip', size: at });
   } catch (err) {
     post({ op: 'error', message: err instanceof Error ? err.message : String(err) });
   }

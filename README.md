@@ -1,17 +1,21 @@
-# linkit
+# sendit
 
 **Send files to any device on the same Wi-Fi. No app, no cloud, no mobile data.**
 
-### → [linkitnow.vercel.app](https://linkitnow.vercel.app)
+### → [senditfast.vercel.app](https://senditfast.vercel.app)
 
 Open it on two devices on the same network. They find each other automatically.
 
-**Files never touch the internet.** linkit configures no STUN or TURN servers, so
-a browser can only ever offer local network addresses. Two devices on the same
-Wi-Fi connect directly; two devices on different networks fail to connect rather
-than quietly routing the transfer over the internet and charging it to someone's
-mobile data. Only device discovery uses the network — a couple of KB, once — and
-offline QR pairing skips even that.
+**Files never touch the internet.** sendit configures no TURN server, so no
+relay exists that could carry your data, and it checks the path ICE actually
+chose: unless both ends are local addresses the transfer is refused before the
+first byte, and cancelled if the path ever changes. Two devices on different
+networks fail to connect rather than quietly routing the transfer over the
+internet and charging it to someone's mobile data. A STUN server is configured
+because some routers block devices from discovering each other directly; STUN
+only tells a browser its own address and never carries a byte. Only device
+discovery uses the network — a couple of KB, once — and offline QR pairing skips
+even that.
 
 Files go browser-to-browser over WebRTC. The server only introduces the two
 devices — it never sees a byte of your data. Works Android ↔ iPhone ↔ Mac ↔

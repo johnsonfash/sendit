@@ -212,7 +212,7 @@ export class Engine {
       if (s === 'failed' && this.active && this.active.peerId === peer.remoteId) {
         this.failActive(
           'Could not reach that device on this network. Both devices must be on the ' +
-            'same Wi-Fi — linkit never sends files over the internet.',
+            'same Wi-Fi — sendit never sends files over the internet.',
         );
       }
       this.emit();
@@ -255,7 +255,7 @@ export class Engine {
         peer.ready,
         25000,
         'Could not reach that device on this network. Both devices must be on the ' +
-          'same Wi-Fi (turn mobile data off if the phone is using it) — linkit never ' +
+          'same Wi-Fi (turn mobile data off if the phone is using it) — sendit never ' +
           'sends files over the internet.',
       );
     } catch (err) {
@@ -290,7 +290,7 @@ export class Engine {
   }
 
   private readonly NOT_LOCAL =
-    'That connection is not on the local network, so linkit stopped it. ' +
+    'That connection is not on the local network, so sendit stopped it. ' +
     'Put both devices on the same Wi-Fi — files are never sent over the internet.';
 
   private async beginSending(peer: Peer, transferId: string, resume?: { index: number; offset: number }) {

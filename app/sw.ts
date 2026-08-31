@@ -2,7 +2,7 @@
 /**
  * Service worker.
  *
- * The whole point: after one online visit, linkit opens with no internet at
+ * The whole point: after one online visit, sendit opens with no internet at
  * all. That is what makes offline QR pairing on a hotspot possible — the app
  * shell, the WebRTC layer, the QR encoder/decoder and both storage workers are
  * all precached, so nothing needs fetching when there is no network.

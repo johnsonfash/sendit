@@ -116,7 +116,7 @@ export class AblySignaling implements SignalingTransport {
       const parsed = SignalMsg.safeParse(m.data);
       if (!from || from === this.self.peerId) return;
       if (!parsed.success) {
-        console.warn('[linkit] bad signal payload', parsed.error.issues[0]?.message);
+        console.warn('[sendit] bad signal payload', parsed.error.issues[0]?.message);
         return;
       }
       this.signalEmitter.emit({ from, msg: parsed.data });

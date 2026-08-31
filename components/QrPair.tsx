@@ -133,7 +133,7 @@ export function QrPair({
         <Header
           step={1}
           title="Scan this with the other device"
-          hint="Point the other phone’s camera at this code — it opens linkit automatically."
+          hint="Point the other phone’s camera at this code — it opens sendit automatically."
         />
         <QrCanvas text={buildPairUrl(origin(), payload)} />
         <div className="rounded-2xl bg-[var(--surface-2)] p-3">

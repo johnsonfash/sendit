@@ -138,7 +138,7 @@ export default function App() {
           }}
           className="text-[19px] font-semibold tracking-tight"
         >
-          linkit
+          sendit
         </button>
         <NetworkChip snap={snap} />
       </header>
@@ -423,7 +423,7 @@ function PeerList({
         <p className="rounded-[20px] border border-dashed border-[var(--hairline)] p-5 text-center text-[14px] leading-relaxed text-[var(--muted)]">
           {offline
             ? 'No internet, so devices can’t find each other automatically. Use Offline pairing below — it works on a hotspot with no data.'
-            : 'No devices yet. Open linkit on the other device, connected to the same router.'}
+            : 'No devices yet. Open sendit on the other device, connected to the same router.'}
         </p>
       ) : (
         <ul className="space-y-2">

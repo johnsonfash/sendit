@@ -5,6 +5,8 @@ import { sanitizeName, uniqueName, type Manifest } from '../transfer/protocol';
 import type { ResumePoint, Sink, WrittenEvent } from './types';
 
 const INBOX = 'inbox';
+// Unchanged by the rename on purpose: see lib/identity.ts. A new prefix would
+// orphan files already staged on disk, leaving them unlisted but still stored.
 const KEY_PREFIX = 'linkit.inbox.';
 
 export interface StagedTransfer {

@@ -122,12 +122,12 @@ export class Peer {
       try {
         parsed = JSON.parse(typeof ev.data === 'string' ? ev.data : new TextDecoder().decode(ev.data));
       } catch {
-        console.warn('[linkit] ctrl: bad JSON');
+        console.warn('[sendit] ctrl: bad JSON');
         return;
       }
       const res = Ctrl.safeParse(parsed);
       if (!res.success) {
-        console.warn('[linkit] ctrl: schema rejected', res.error.issues[0]?.message);
+        console.warn('[sendit] ctrl: schema rejected', res.error.issues[0]?.message);
         return;
       }
       const msg = res.data;
@@ -183,7 +183,7 @@ export class Peer {
           const sdp = this.pc.localDescription?.sdp;
           if (sdp) this.signal?.({ type: 'offer', sdp });
         } catch (err) {
-          console.warn('[linkit] negotiation failed', err);
+          console.warn('[sendit] negotiation failed', err);
         } finally {
           this.makingOffer = false;
         }
@@ -251,13 +251,13 @@ export class Peer {
         try {
           await this.pc.addIceCandidate(msg.candidate);
         } catch (err) {
-          if (!this.ignoreOffer) console.warn('[linkit] addIceCandidate', err);
+          if (!this.ignoreOffer) console.warn('[sendit] addIceCandidate', err);
         }
       } else if (msg.type === 'bye') {
         this.close();
       }
     } catch (err) {
-      console.warn('[linkit] handleSignal', err);
+      console.warn('[sendit] handleSignal', err);
     }
   }
 
@@ -317,7 +317,7 @@ export class Peer {
     try {
       this.ctrl.send(JSON.stringify(msg));
     } catch (err) {
-      console.warn('[linkit] sendCtrl', err);
+      console.warn('[sendit] sendCtrl', err);
     }
   }
 

@@ -4,11 +4,11 @@ import { GeistMono } from 'geist/font/mono';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'linkit — send files to any device',
+  title: 'sendit — send files to any device',
   description:
     'Send files between phones and computers on the same Wi-Fi. No app, no cloud, no mobile data.',
-  applicationName: 'linkit',
-  appleWebApp: { capable: true, title: 'linkit', statusBarStyle: 'black-translucent' },
+  applicationName: 'sendit',
+  appleWebApp: { capable: true, title: 'sendit', statusBarStyle: 'black-translucent' },
   manifest: '/manifest.webmanifest',
   formatDetection: { telephone: false },
 };

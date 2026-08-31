@@ -41,7 +41,7 @@ export async function POST(req: Request) {
   if (!peerId) peerId = randomUUID();
 
   const { key, family } = normalizeIp(clientIp(req));
-  const salt = process.env.ROOM_SALT || 'linkit-dev-salt';
+  const salt = process.env.ROOM_SALT || 'sendit-dev-salt';
   const roomId = createHash('sha256').update(`${salt}:${key}`).digest('hex').slice(0, 16);
 
   const apiKey = process.env.ABLY_API_KEY;
@@ -79,7 +79,7 @@ export async function POST(req: Request) {
       { headers: { 'Cache-Control': 'no-store' } },
     );
   } catch (err) {
-    console.error('[linkit] token error', err);
+    console.error('[sendit] token error', err);
     return NextResponse.json(
       { error: 'token_failed', message: 'Could not mint a signaling token.', peerId, roomId },
       { status: 500, headers: { 'Cache-Control': 'no-store' } },
