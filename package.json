@@ -1,0 +1,42 @@
+{
+  "name": "linkit",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port 3001",
+    "build": "SERWIST_SUPPRESS_TURBOPACK_WARNING=1 next build --webpack",
+    "start": "next start --port 3001",
+    "lint": "eslint .",
+    "dev:https": "next dev --port 3001 --experimental-https",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "ably": "^2.28.0",
+    "client-zip": "^2.5.0",
+    "geist": "^1.7.2",
+    "jsqr": "^1.4.0",
+    "lucide-react": "^1.37.0",
+    "motion": "^13.1.1",
+    "next": "16.3.3",
+    "qrcode": "^1.5.4",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@serwist/next": "^9.5.12",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.3.3",
+    "serwist": "^9.5.12",
+    "tailwindcss": "^4",
+    "typescript": "^5",
+    "vitest": "^4.1.11"
+  },
+  "packageManager": "pnpm@11.24.0"
+}
