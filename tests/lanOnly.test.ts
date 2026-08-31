@@ -3,24 +3,35 @@ import { OFFLINE_CFG, ONLINE_CFG } from '@/lib/rtc/peer';
 import { isDirect, pairLabel, usesInternet } from '@/lib/rtc/stats';
 
 /**
- * The product guarantee: file bytes never leave the local network.
+ * The product guarantee: no third party is ever in the data path.
  *
- * It rests entirely on there being no ICE servers. A STUN server would hand the
- * browser its own public address, and a device on mobile data would then happily
- * connect over the internet — slower, and billed to the user. That regression is
- * one innocent-looking config line, so it gets a test.
+ * That rests on TURN being absent, not on STUN. STUN only tells a browser its
+ * own public address and never carries a byte of file data; TURN is the one
+ * that would relay the transfer through someone else's server. Removing STUN
+ * as well looks safer but is not: plenty of routers filter mDNS between
+ * clients, and without STUN two devices on the SAME Wi-Fi can fail to connect
+ * at all. Adding a TURN url here is the regression this guards.
  */
-describe('LAN-only guarantee', () => {
-  it('configures no STUN or TURN servers', () => {
+const urlsOf = (cfg: RTCConfiguration) =>
+  (cfg.iceServers ?? []).flatMap((s) => (Array.isArray(s.urls) ? s.urls : [s.urls]));
+
+describe('no-relay guarantee', () => {
+  it('configures no TURN server anywhere', () => {
     for (const cfg of [ONLINE_CFG, OFFLINE_CFG]) {
-      expect(cfg.iceServers).toEqual([]);
+      for (const url of urlsOf(cfg)) {
+        expect(url.startsWith('turn:')).toBe(false);
+        expect(url.startsWith('turns:')).toBe(false);
+      }
     }
   });
 
-  it('never accepts an ICE server being added back', () => {
-    const withStun = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
-    // Guard against someone "fixing connectivity" by pasting this in.
-    expect(withStun.iceServers).not.toEqual(ONLINE_CFG.iceServers);
+  it('offline pairing contacts nothing at all', () => {
+    expect(OFFLINE_CFG.iceServers).toEqual([]);
+  });
+
+  it('uses STUN only, so same-Wi-Fi devices can still find each other', () => {
+    expect(urlsOf(ONLINE_CFG).length).toBeGreaterThan(0);
+    expect(urlsOf(ONLINE_CFG).every((u) => u.startsWith('stun:'))).toBe(true);
   });
 });
 
@@ -52,7 +63,9 @@ describe('link classification', () => {
 
   it('labels links in words a user can act on', () => {
     expect(pairLabel(pair('host', 'host'))).toBe('direct');
-    expect(pairLabel(pair('host', 'srflx'))).toBe('over the internet');
+    // Peers only ever see each other when they share a public IP, so a
+    // reflexive pair means their own router, not the open internet.
+    expect(pairLabel(pair('host', 'srflx'))).toBe('via your router');
     expect(pairLabel(pair('relay', 'relay'))).toBe('relayed');
     expect(pairLabel(null)).toBe('connecting');
   });

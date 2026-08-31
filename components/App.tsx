@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronRight, Pencil, QrCode, Wifi, WifiOff, X } from 'lucide-react';
+import { Camera, Check, ChevronRight, Pencil, QrCode, Wifi, WifiOff, X } from 'lucide-react';
 import { Engine, type EngineSnapshot } from '@/lib/transfer/engine';
 import { initIdentity, saveName, type PeerInfo } from '@/lib/identity';
 import type { DeviceProfile } from '@/lib/device';
@@ -17,7 +17,15 @@ import { TransferView } from './TransferView';
 import { ReceivedView } from './ReceivedView';
 import { DebugPanel } from './DebugPanel';
 
-type Overlay = 'none' | 'pair' | 'qr-invite' | 'qr-join' | 'rename' | 'review' | 'debug';
+type Overlay =
+  | 'none'
+  | 'pair'
+  | 'qr-choose'
+  | 'qr-invite'
+  | 'qr-join'
+  | 'rename'
+  | 'review'
+  | 'debug';
 
 export default function App() {
   const [engine] = useState(() => new Engine());
@@ -171,7 +179,7 @@ export default function App() {
           <Button full onClick={() => setOverlay('pair')} disabled={offline}>
             Pair with code
           </Button>
-          <Button full variant="primary" onClick={() => setOverlay('qr-invite')}>
+          <Button full variant="primary" onClick={() => setOverlay('qr-choose')}>
             <span className="inline-flex items-center gap-2">
               <QrCode size={16} /> Offline
             </span>
@@ -235,6 +243,26 @@ export default function App() {
           }}
           onLeave={() => void engine.leaveCode()}
         />
+      </Sheet>
+
+      {/* Offline: who shows and who scans */}
+      <Sheet open={overlay === 'qr-choose'} onClose={() => setOverlay('none')} label="Offline pairing">
+        <div className="space-y-4">
+          <div>
+            <h2 className="text-[18px] font-semibold">Pair without internet</h2>
+            <p className="text-[14px] text-[var(--muted)]">
+              One device shows a code, the other scans it. Works on a hotspot with no data.
+            </p>
+          </div>
+          <Button full variant="primary" onClick={() => setOverlay('qr-invite')}>
+            Show my code
+          </Button>
+          <Button full onClick={() => setOverlay('qr-join')}>
+            <span className="inline-flex items-center gap-2">
+              <Camera size={16} /> Scan their code
+            </span>
+          </Button>
+        </div>
       </Sheet>
 
       {/* Offline QR */}
@@ -308,7 +336,7 @@ function NetworkChip({ snap }: { snap: EngineSnapshot }) {
     const n = snap.peers.length;
     return (
       <Chip tone="good">
-        <Wifi size={13} /> {n === 0 ? 'On this Wi-Fi' : `${n} nearby`}
+        <Wifi size={13} /> {n === 0 ? 'On this network' : `${n} on this network`}
       </Chip>
     );
   }
@@ -384,13 +412,15 @@ function PeerList({
         </span>
       </div>
 
-      <h2 className="mb-2 text-[13px] uppercase tracking-wide text-[var(--muted)]">Nearby</h2>
+      <h2 className="mb-2 text-[13px] uppercase tracking-wide text-[var(--muted)]">
+        On this network
+      </h2>
 
       {peers.length === 0 ? (
         <p className="rounded-[20px] border border-dashed border-[var(--hairline)] p-5 text-center text-[14px] leading-relaxed text-[var(--muted)]">
           {offline
             ? 'No internet, so devices can’t find each other automatically. Use Offline pairing below — it works on a hotspot with no data.'
-            : 'No devices yet. Open linkit on the other device, on the same Wi-Fi.'}
+            : 'No devices yet. Open linkit on the other device, connected to the same router.'}
         </p>
       ) : (
         <ul className="space-y-2">

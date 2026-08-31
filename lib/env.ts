@@ -93,6 +93,17 @@ export async function detectTier(): Promise<SinkTier> {
   return 'none';
 }
 
+/**
+ * True only when the platform positively reports a cellular connection.
+ * Chromium on Android supports this; Safari and iOS do not implement the
+ * Network Information API at all, so absence proves nothing.
+ */
+export function isCellular(): boolean {
+  if (!isBrowser) return false;
+  const c = (navigator as Navigator & { connection?: { type?: string } }).connection;
+  return c?.type === 'cellular';
+}
+
 export function deviceKind(): 'phone' | 'tablet' | 'desktop' {
   if (!isBrowser) return 'desktop';
   const ua = navigator.userAgent;

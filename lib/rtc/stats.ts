@@ -26,7 +26,10 @@ export function pairLabel(s: PairStats | null): string {
   if (!s) return 'connecting';
   if (isDirect(s)) return 'direct';
   if (s.localType === 'relay' || s.remoteType === 'relay') return 'relayed';
-  return 'over the internet';
+  // Peers only ever see each other when they share a public IP, so a
+  // server-reflexive pair is the two of them hairpinning through their own
+  // router — still no third party in the data path.
+  return 'via your router';
 }
 
 /**
